@@ -61,6 +61,25 @@ of Dart and Flutter.
 [legacy]: https://github.com/dart-lang/sdk/blob/main/pkg/analyzer_plugin/doc/tutorial/tutorial.md
 [`dart pub upgrade`]: https://dart.dev/tools/pub/cmd/pub-upgrade
 
+## Limiting the plugin host's analysis cache
+
+A plugin host normally retains up to 256 MiB of in-memory analysis data. This
+limit is not preallocated and does not cap total process memory. Large projects
+may benefit from a higher limit if evictions cause repeated analysis. Configure
+the host in the workspace's `analysis_options.yaml` (not its `plugins` map):
+
+```yaml
+plugin-host:
+  byte-store-mib: 512
+```
+
+The value is a whole number from 1 to 4096, in mebibytes. The normal include
+order applies. Invalid values are ignored; if no valid value is inherited,
+the default applies. A host analyzing multiple configurations shares one cache:
+it uses the largest effective limit, not their sum. The same setting applies
+to IDE and command-line analysis. Restart the analysis server after editing it.
+Earlier plugin hosts ignore this section.
+
 ## Enabling a lint rule
 
 A plugin can report two kinds of diagnostics: warnings and lints. Any warnings

@@ -136,6 +136,7 @@ class MemoryCachingByteStore implements ByteStore {
   int get evictedEntryCount => _cache.evictedEntryCount;
   int get evictionCount => _cache.evictionCount;
   int get maxSizeBytes => _cache.maxSizeBytes;
+  set maxSizeBytes(int value) => _cache.maxSizeBytes = value;
   int get putCount => _putCount;
   int get storeHitCount => _storeHitCount;
   int get storeMissCount => _storeMissCount;

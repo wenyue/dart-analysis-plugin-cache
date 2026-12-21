@@ -147,6 +147,9 @@ final class _ApplyState {
 
   void apply(_ParsedFileData fileData) {
     _applyAnalyzer(fileData.file, fileData.analyzer);
+    if (fileData.pluginHostByteStoreMiB case var size?) {
+      builder.pluginHostByteStoreMiB = size;
+    }
     _applyCodeStyle(fileData.codeStyle);
     _applyFormatter(fileData.formatter);
     _applyPlugins(fileData.plugins);

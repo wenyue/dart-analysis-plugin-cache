@@ -35,6 +35,8 @@ final class AnalysisOptionsBuilder {
 
   Set<AnalysisOptionsExcludePattern> excludePatterns = {};
 
+  int? pluginHostByteStoreMiB;
+
   bool lint = false;
 
   bool warning = true;
@@ -69,6 +71,7 @@ final class AnalysisOptionsBuilder {
 
   /// Creates a builder initialized from an existing options object.
   new from(AnalysisOptionsImpl options) : file = options.file {
+    pluginHostByteStoreMiB = options.pluginHostByteStoreMiB;
     contextFeatures = options.contextFeatures;
     enabledLegacyPluginNames = options.enabledLegacyPluginNames.toList();
     pluginsOptions = PluginsOptions(
@@ -107,6 +110,7 @@ final class AnalysisOptionsBuilder {
   AnalysisOptionsImpl build() {
     return AnalysisOptionsImpl._(
       file: file,
+      pluginHostByteStoreMiB: pluginHostByteStoreMiB,
       contextFeatures: _contextFeatures,
       enabledLegacyPluginNames: enabledLegacyPluginNames.toList(),
       pluginsOptions: PluginsOptions(
@@ -182,6 +186,10 @@ class AnalysisOptionsImpl implements AnalysisOptions {
   @override
   final List<String> enabledLegacyPluginNames;
 
+  /// Memory budget requested by this options file, not part of any
+  /// diagnostic or element signature. Null leaves the host default in effect.
+  final int? pluginHostByteStoreMiB;
+
   /// The options used to specify plugins.
   final PluginsOptions pluginsOptions;
 
@@ -240,6 +248,7 @@ class AnalysisOptionsImpl implements AnalysisOptions {
 
   new _({
     required this.file,
+    required this.pluginHostByteStoreMiB,
     required this.contextFeatures,
     required this.excludePatterns2,
     required this.enabledLegacyPluginNames,

@@ -50,6 +50,27 @@ class PluginServerMapTest extends PluginServerTestBase
     await startPlugin();
   }
 
+  Future<void> test_pluginHostByteStore_budgetAcrossRoots() async {
+    var other = convertPath('/package2');
+    newAnalysisOptionsYamlFile(
+      packagePath,
+      'plugin-host: {byte-store-mib: 512}',
+    );
+    newAnalysisOptionsYamlFile(other, 'plugin-host: {byte-store-mib: 320}');
+
+    Future<void> checkRoots(List<String> roots, int expected) async {
+      var response = await channel.sendRequest(
+        protocol.AnalysisSetAnalysisRootsParams(roots, []),
+      );
+      expect(response.error, isNull);
+      expect(pluginServer.byteStoreCapacityBytes, expected * 1024 * 1024);
+    }
+
+    await checkRoots([packagePath, other], 512);
+    await checkRoots([other], 320);
+    await checkRoots([], 256);
+  }
+
   void writeAnalysisOptionsWithPlugin({
     Map<String, String> diagnosticConfiguration = const {},
     StringBuffer? buffer,

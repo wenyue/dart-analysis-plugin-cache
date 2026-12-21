@@ -76,9 +76,11 @@ class PluginServer {
 
   final OverlayResourceProvider _resourceProvider;
 
-  late final ByteStore _byteStore = MemoryCachingByteStore(
+  static const _defaultByteStoreMiB = 256;
+  static const _bytesPerMiB = 1024 * 1024;
+  final _byteStore = MemoryCachingByteStore(
     NullByteStore(),
-    1024 * 1024 * 256,
+    _bytesPerMiB * _defaultByteStoreMiB,
   );
 
   AnalysisContextCollectionImpl? _contextCollection;
@@ -170,6 +172,9 @@ class PluginServer {
     }
     PluginRegistryImpl.registerIgnoreProducerGenerators();
   }
+
+  @visibleForTesting
+  int get byteStoreCapacityBytes => _byteStore.maxSizeBytes;
 
   @visibleForTesting
   AnalysisContextCollectionImpl? get contextCollection => _contextCollection;
@@ -680,6 +685,7 @@ class PluginServer {
       await eventsSubscription.cancel();
     }
 
+    int? capacityMiB;
     var contextCollection = AnalysisContextCollectionImpl(
       resourceProvider: _resourceProvider,
       includedPaths: includedPaths,
@@ -690,12 +696,22 @@ class PluginServer {
           // Disable extra warning computation and lint computation, because
           // these are reported in the main analysis server isolate, not in the
           // plugins isolate.
-          ({required analysisOptionsBuilder}) => analysisOptionsBuilder
-            ..warning = false
-            ..lint = false,
+          ({required analysisOptionsBuilder}) {
+            var budget =
+                analysisOptionsBuilder.pluginHostByteStoreMiB ??
+                _defaultByteStoreMiB;
+            if (capacityMiB == null || budget > capacityMiB!)
+              capacityMiB = budget;
+            analysisOptionsBuilder
+              ..warning = false
+              ..lint = false;
+          },
       withFineDependencies: true,
       drainStreams: false,
     );
+    // All active contexts share one LRU. Reuse warm entries when resizing.
+    _byteStore.maxSizeBytes =
+        (capacityMiB ?? _defaultByteStoreMiB) * _bytesPerMiB;
     _contextCollection = contextCollection;
     _updatePriorityFiles();
     _eventsSubscription = contextCollection.scheduler.events.listen((event) {

@@ -6,7 +6,7 @@ import 'package:meta/meta.dart';
 
 /// LRU cache of objects.
 class Cache<K, V> {
-  final int _maxSizeBytes;
+  int _maxSizeBytes;
   final int Function(V) _meter;
 
   @visibleForTesting
@@ -24,6 +24,13 @@ class Cache<K, V> {
   int get evictedEntryCount => _evictedEntryCount;
   int get evictionCount => _evictionCount;
   int get maxSizeBytes => _maxSizeBytes;
+
+  set maxSizeBytes(int value) {
+    if (value < 0) throw RangeError.value(value);
+    if (_maxSizeBytes == value) return;
+    _maxSizeBytes = value;
+    _evict();
+  }
 
   V? get(K key) {
     var value = map.remove(key);

@@ -56,6 +56,46 @@ class AnalysisOptionsParserTest extends AbstractAnalysisOptionsTest {
     super.setUp();
   }
 
+  test_pluginHostByteStore_includeIsOverriddenLocally() {
+    var inherited = getFile('$testPackageRootPath/shared.yaml');
+    var options = parseAnalysisOptionsFilesWithDiagnostics({
+      analysisOptionsFile: 'include: shared.yaml',
+      inherited: 'plugin-host: {byte-store-mib: 768}',
+    });
+    expect(options.pluginHostByteStoreMiB, 768);
+    options = parseAnalysisOptionsFilesWithDiagnostics({
+      analysisOptionsFile:
+          'include: shared.yaml\nplugin-host: {byte-store-mib: 512}',
+      inherited: 'plugin-host: {byte-store-mib: 768}',
+    });
+    expect(options.pluginHostByteStoreMiB, 512);
+  }
+
+  test_pluginHostByteStore_rejectsInvalidValue() {
+    for (var value in ['0', '-1', '4097', '1.5', '"512"']) {
+      analysisOptionsFile.writeAsStringSync(
+        'plugin-host: {byte-store-mib: $value}',
+      );
+      var result = parseAnalysisOptionsFile(analysisOptionsFile);
+      expect(result.diagnostics.map((d) => d.diagnosticCode), [
+        diag.unsupportedValue,
+      ]);
+      expect(result.analysisOptions.pluginHostByteStoreMiB, isNull);
+    }
+  }
+
+  test_pluginHostByteStore_missing() {
+    var options = parseAnalysisOptionsWithDiagnostics('{}');
+    expect(options.pluginHostByteStoreMiB, isNull);
+  }
+
+  test_pluginHostByteStore_usesConfiguredBudget() {
+    var options = parseAnalysisOptionsWithDiagnostics(
+      'plugin-host: {byte-store-mib: 512}',
+    );
+    expect(options.pluginHostByteStoreMiB, 512);
+  }
+
   test_analyzer_cannotIgnore_errorSeverity() {
     var analysisOptions = parseAnalysisOptionsWithDiagnostics('''
 analyzer:

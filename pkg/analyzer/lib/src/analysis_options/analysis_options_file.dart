@@ -7,6 +7,9 @@ import 'package:analyzer/src/utilities/extensions/string.dart';
 
 /// Options (keys) that can be specified in an analysis options file.
 final class AnalysisOptionsFileKeys {
+  static const String pluginHost = 'plugin-host';
+  static const String byteStoreMiB = 'byte-store-mib';
+
   // Top-level options.
   static const String analyzer = 'analyzer';
   static const String codeStyle = 'code-style';

@@ -683,6 +683,7 @@ final class _ParsedFileData {
   final List<Diagnostic> diagnostics;
 
   final _ParsedAnalyzerData analyzer;
+  final int? pluginHostByteStoreMiB;
   final _ParsedCodeStyleData codeStyle;
   final _ParsedFormatterData formatter;
   final _ParsedLinterData linter;
@@ -692,6 +693,7 @@ final class _ParsedFileData {
     required this.file,
     required this.diagnostics,
     required this.analyzer,
+    required this.pluginHostByteStoreMiB,
     required this.codeStyle,
     required this.formatter,
     required this.linter,
@@ -734,7 +736,12 @@ final class _ParsedFileData {
       reporter: reporter,
     );
 
+    var pluginHostByteStoreMiB = _parsePluginHost(
+      yamlMap?.valueAt(AnalysisOptionsFileKeys.pluginHost),
+      reporter,
+    );
     return _ParsedFileData(
+      pluginHostByteStoreMiB: pluginHostByteStoreMiB,
       file: file.file,
       diagnostics: diagnosticListener.diagnostics,
       analyzer: analyzer,
@@ -746,6 +753,40 @@ final class _ParsedFileData {
   }
 
   _LocalLinterRules get localLinterRules => linter.localRules;
+
+  static int? _parsePluginHost(YamlNode? section, DiagnosticReporter reporter) {
+    const name = AnalysisOptionsFileKeys.pluginHost;
+    const option = AnalysisOptionsFileKeys.byteStoreMiB;
+    if (section == null) return null;
+    if (section is! YamlMap) {
+      reporter.report(
+        diag.invalidSectionFormat
+            .withArguments(sectionName: name)
+            .atSourceSpan(section.span),
+      );
+      return null;
+    }
+    _reportUnsupportedSectionKeys(
+      section: section,
+      sectionName: name,
+      supportedOptions: const {option},
+      reporter: reporter,
+    );
+    var node = section.valueAt(option);
+    if (node == null) return null;
+    var value = node.value;
+    if (value is int && value >= 1 && value <= 4096) return value;
+    reporter.report(
+      diag.unsupportedValue
+          .withArguments(
+            optionName: option,
+            invalidValue: value.toString(),
+            legalValues: 'an integer from 1 to 4096',
+          )
+          .atSourceSpan(node.span),
+    );
+    return null;
+  }
 }
 
 /// A successfully parsed file node in the include graph.
